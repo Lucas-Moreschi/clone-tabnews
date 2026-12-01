@@ -1,6 +1,8 @@
 import { version as uuidVersion } from "uuid";
 import orchestrator from "tests/orchestrator.js";
 
+const usersEndpoint = "http://localhost:3000/api/v1/users";
+
 beforeAll(async () => {
   await orchestrator.waitForAllServices();
   await orchestrator.clearDatabase();
@@ -10,16 +12,10 @@ beforeAll(async () => {
 describe("POST /api/v1/users", () => {
   describe("Anonymous user", () => {
     test("With unique and valid data", async () => {
-      const response = await fetch("http://localhost:3000/api/v1/users", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          username: "lucas",
-          email: "lucas@example.com",
-          password: "password123",
-        }),
+      const response = await postUser({
+        username: "lucas",
+        email: "lucas@example.com",
+        password: "password123",
       });
       expect(response.status).toBe(201);
 
@@ -43,34 +39,22 @@ describe("POST /api/v1/users", () => {
       );
     });
 
-    test("With duplicated 'email' and 'username'", async () => {
-      const response1 = await fetch("http://localhost:3000/api/v1/users", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          username: "duplicated_user",
-          email: "duplicated_user@example.com",
-          password: "password123",
-        }),
+    test("With a duplicated email", async () => {
+      const createResponse = await postUser({
+        username: "original_user",
+        email: "original@example.com",
+        password: "password123",
       });
-      expect(response1.status).toBe(201);
+      expect(createResponse.status).toBe(201);
 
-      const response2 = await fetch("http://localhost:3000/api/v1/users", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          username: "Duplicated_useR",
-          email: "Duplicated_user@example.coM",
-          password: "password123",
-        }),
+      const response = await postUser({
+        username: "different_user",
+        email: "ORIGINAL@example.com",
+        password: "password123",
       });
-      expect(response2.status).toBe(400);
-      const response2Body = await response2.json();
-      expect(response2Body).toEqual({
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
         name: "ValidationError",
         message: "O email fornecido já está em uso.",
         action: "Por favor, forneça um email diferente.",
@@ -78,5 +62,39 @@ describe("POST /api/v1/users", () => {
         status_code: 400,
       });
     });
+
+    test("With a duplicated username", async () => {
+      const createResponse = await postUser({
+        username: "original_username",
+        email: "original_username@example.com",
+        password: "password123",
+      });
+      expect(createResponse.status).toBe(201);
+
+      const response = await postUser({
+        username: "ORIGINAL_USERNAME",
+        email: "different@example.com",
+        password: "password123",
+      });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        name: "ValidationError",
+        message: "O nome de usuário fornecido já está em uso.",
+        action: "Por favor, forneça um nome de usuário diferente.",
+        field: "username",
+        status_code: 400,
+      });
+    });
   });
 });
+
+async function postUser(userInputValues) {
+  return fetch(usersEndpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(userInputValues),
+  });
+}
