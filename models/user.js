@@ -51,8 +51,27 @@ async function create(userInputValues) {
   }
 }
 
+async function getByUsername(username) {
+  const result = await database.query({
+    text: "SELECT * FROM users WHERE LOWER(username) = LOWER($1) LIMIT 1",
+    values: [username],
+  });
+
+  return result.rows[0];
+}
+
+async function getAll() {
+  const result = await database.query({
+    text: "SELECT * FROM users",
+    values: [],
+  });
+  return result.rows;
+}
+
 const user = {
   create,
+  getByUsername,
+  getAll,
 };
 
 export default user;
