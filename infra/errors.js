@@ -56,3 +56,25 @@ export class MethodNotAllowedError extends Error {
     };
   }
 }
+
+export class ValidationError extends Error {
+  constructor({ cause, message, action, field }) {
+    super(message || "Dados inválidos fornecidos.", {
+      cause,
+    });
+    this.name = "ValidationError";
+    this.action = action || "Verifique os dados fornecidos.";
+    this.field = field;
+    this.statusCode = 400;
+  }
+
+  toJSON() {
+    return {
+      name: this.name,
+      message: this.message,
+      action: this.action,
+      field: this.field,
+      status_code: this.statusCode,
+    };
+  }
+}
